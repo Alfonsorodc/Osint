@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OSINT · Autoauditoría</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><span class="tag">INTELIGENCIA DE FUENTES ABIERTAS</span>
+      <h1>Explora tu huella pública, sin API.</h1>
+      <p>Genera dorks para buscadores, referencias de LinkedIn y documentos públicos. Abre las búsquedas y revisa tú las fuentes.</p>
+    </header>
+    <section class="panel">
+      <form id="audit-form">
+        <label>Nombre completo<input name="name" required minlength="3" maxlength="120" placeholder="Alfonso Rodriguez Cotes" autocomplete="off"></label>
+        <label>Contexto opcional<input name="context" maxlength="160" placeholder="Empresa o ciudad para reducir homónimos" autocomplete="off"></label>
+        <label class="check"><input name="consent" type="checkbox" required> Soy la persona investigada o tengo su consentimiento.</label>
+        <p class="muted">Sin claves ni consultas externas automáticas. Al abrir una búsqueda enviarás el nombre y contexto a Google o Bing. Comprueba tu correo directamente en HIBP, no aquí.</p>
+        <button id="submit" type="submit">Generar dorks sin API</button>
+      </form>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="report" hidden>
+      <div class="report-heading"><h2>Plan de búsqueda manual</h2><button id="download" type="button">Exportar plan JSON</button></div>
+      <p id="summary"></p>
+      <h3>Cobertura y límites</h3><ul id="limitations"></ul>
+      <h3>Dorks · pendientes de revisión</h3><div id="queries"></div>
+      <h3>Filtraciones · comprobación manual</h3><div id="breaches"></div>
+      <p class="muted">El plan no contiene resultados de investigación. Protege cualquier exportación: contiene el nombre y contexto introducidos.</p>
+    </section>
+  </main>
+</body>
+</html>
