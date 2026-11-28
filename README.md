@@ -1,107 +1,121 @@
-# OSINT · Dorks sin API + HIBP opcional
+# OSINT · Autoauditoría de huella digital
 
-Demo local en Python con interfaz web en español, sin claves, suscripciones
-ni dependencias externas. Genera un **plan de búsqueda manual**, no un informe
-de resultados recopilados ni una biografía generada por IA.
+Demo en Python con interfaz web en español, pensada para ejecutarse **siempre en
+GitHub Codespaces**. Sin dependencias externas (solo biblioteca estándar) y sin
+base de datos. Sirve para revisar **tu propia** huella pública o la de alguien
+que te haya dado su consentimiento.
 
-## Qué hace esta demo
+Tiene dos paneles independientes:
 
-Sirve para una **autoauditoría de huella digital**: te muestra qué podría
-encontrar un tercero sobre ti con búsquedas públicas. No busca nada por sí
-misma; prepara las consultas para que las ejecutes tú.
+1. **Dorks sin API:** prepara búsquedas manuales para Google y Bing. No hace
+   peticiones externas.
+2. **Filtraciones con API:** consulta HIBP o XposedOrNot y lista las brechas
+   conocidas, con enlaces de búsqueda sobre cada una.
 
-1. Validas nombre (y contexto opcional) y confirmas consentimiento.
-2. Genera 7 consultas ("dorks") en 3 categorías: web general, LinkedIn
-   (`site:linkedin.com/in/` y `/posts/`) y documentos (`filetype:` pdf, doc,
-   docx, pptx).
-3. Cada consulta se convierte en un enlace de Google y otro de Bing.
-4. Para filtraciones de datos te dirige a Have I Been Pwned; el correo se
-   escribe solo en esa web, nunca en esta aplicación.
+## Ejecutar en Codespaces
 
-Estructura:
-
-| Archivo | Función |
-| --- | --- |
-| [osint_agent.py](osint_agent.py) | Validación de entrada y generación del plan de consultas (sin red). |
-| [server.py](server.py) | Servidor HTTP local (solo loopback) con cabeceras de seguridad y API `POST /api/investigate`. |
-| [static/](static) | Interfaz web (HTML, CSS y JS sin dependencias). |
-| [tests/](tests) | Pruebas de dorks, codificación de enlaces y rutas HTTP. |
-
-## Opción 2: filtraciones con la API de HIBP
-
-Segundo panel de la interfaz (`POST /api/breaches`, módulo [hibp.py](hibp.py)).
-**Este panel sí hace peticiones a HIBP o a XposedOrNot ([xon.py](xon.py))**; el de dorks no.
-
-| Tipo | Coste | Clave |
-| --- | --- | --- |
-| Correo (XposedOrNot) | **Gratis** | No |
-| Correo (HIBP) | De pago | `HIBP_API_KEY` |
-| Dominio | Gratis (catálogo público) | No |
-| Nombre de brecha | Gratis (catálogo público) | No |
-
-- XposedOrNot es gratis y sin clave, con límites por IP (25 consultas/hora,
-  100/día). Incluye enlace a la noticia de cada brecha cuando existe.
-- Teléfono y nombre de persona **no existen en HIBP**; la API los rechaza.
-- Para correos: `export HIBP_API_KEY=...` y reinicia. La clave solo se lee en el
-  servidor, nunca se devuelve ni se guarda; el correo no se registra en logs.
-- Devuelve la lista de brechas (fecha, cuentas, categorías de datos) y, para
-  cada una, enlaces a su ficha en HIBP y a búsquedas de Google/Bing sobre esa
-  brecha. No busca ni muestra datos filtrados.
-
-## Ejecutar
-
-Requiere Python 3.10 o superior:
+Requiere Python 3.10 o superior (ya incluido en el Codespace):
 
 ```bash
 python3 server.py
 ```
 
-Abre <http://127.0.0.1:8000>. Para otro puerto: `python3 server.py --port 8001`.
-La aplicación escucha solo en loopback y acepta `localhost`, `127.0.0.1` y,
-dentro de Codespaces, la URL reenviada de **tu propio** Codespace
-(`https://<codespace>-<puerto>.app.github.dev`). Abre el puerto desde la
-pestaña **Puertos** (clic derecho en el puerto > *Abrir en el navegador*) y
-déjalo en visibilidad **Privada**: no lo hagas público, la app no incorpora
-autenticación propia y usa el acceso de GitHub del puerto privado.
+Para otro puerto: `python3 server.py --port 8001`.
 
-No configures claves: las antiguas variables de Brave/HIBP ya no se utilizan.
-Si el servidor anterior sigue abierto, detenlo con Ctrl+C y arráncalo de nuevo.
+Abre la app desde la pestaña **Puertos** de VS Code (clic derecho en el
+puerto 8000 > *Abrir en el navegador*), o con la URL
+`https://<nombre-del-codespace>-8000.app.github.dev` (`gh codespace ports` la
+muestra). Inicia sesión en GitHub si te lo pide.
 
-## Uso
+- El servidor escucha solo en `127.0.0.1` y acepta únicamente `localhost`,
+  `127.0.0.1` y la URL reenviada de **tu propio** Codespace. Cualquier otro
+  host u origen recibe 403.
+- Deja el puerto en visibilidad **Privada**. No lo hagas público: la app no
+  tiene autenticación propia y depende del acceso privado de GitHub.
+
+## Panel 1 · Dorks sin API
+
+Genera 7 consultas en 3 categorías, cada una con enlace a Google y a Bing:
+
+| Categoría | Consultas |
+| --- | --- |
+| Web | nombre (+ contexto) |
+| LinkedIn | `site:linkedin.com/in/` y `site:linkedin.com/posts/` |
+| Documentos | `filetype:` pdf, doc, docx, pptx |
 
 1. Introduce tu nombre completo y confirma autoauditoría o consentimiento.
-2. Opcionalmente añade empresa o ciudad para reducir homónimos. El contexto se
+2. Opcional: añade empresa o ciudad para reducir homónimos. El contexto se
    añade como frase exacta a todas las consultas y puede excluir resultados.
-3. Pulsa **Generar dorks sin API**.
-4. Abre cada consulta con **Buscar en Google** o **Buscar en Bing**.
-   Se generan búsquedas por nombre, perfiles/publicaciones de LinkedIn y
-   documentos PDF, DOC, DOCX y PPTX.
-5. Revisa los resultados en el buscador y verifica identidad y fuentes.
-6. Para filtraciones, pulsa **Comprobar manualmente en HIBP** e introduce
-   tu correo autorizado directamente en esa web. La demo no recoge el correo
-   ni consulta, importa o confirma incidentes. Revisa las categorías de datos
-   afectadas, no registros filtrados.
-7. Puedes exportar el plan JSON. Todas las consultas figuran como
-   `manual_pending` y la comprobación de filtraciones como `not_checked`.
-   Abrir un enlace no cambia esos estados: la demo no observa la página externa.
+3. Pulsa **Generar dorks sin API** y abre cada consulta con **Buscar en Google**
+   o **Buscar en Bing**.
+4. Revisa los resultados en el buscador y verifica identidad y fuentes.
+5. Puedes exportar el plan JSON: las consultas figuran como `manual_pending` y
+   las filtraciones como `not_checked`. Abrir un enlace no cambia esos
+   estados: la demo no observa la página externa.
+
+## Panel 2 · Filtraciones con API
+
+Ruta `POST /api/breaches` ([hibp.py](hibp.py) y [xon.py](xon.py)). **Este panel
+sí envía la consulta a HIBP o XposedOrNot**, según el tipo elegido.
+
+| Tipo | Fuente | Coste | Clave |
+| --- | --- | --- | --- |
+| Correo | XposedOrNot | **Gratis** (≈25 consultas/hora y 100/día por IP) | No |
+| Correo | HIBP | De pago | `HIBP_API_KEY` |
+| Dominio | HIBP (catálogo público) | Gratis | No |
+| Nombre de brecha | HIBP (catálogo público) | Gratis | No |
+
+- **Teléfono y nombre de persona no están soportados** por ninguna de estas
+  fuentes; la API los rechaza con un mensaje claro.
+- **XposedOrNot** es la opción gratuita para correo: no necesita clave y, cuando
+  existe, enlaza a la noticia de cada brecha.
+- **HIBP con correo** exige una clave de pago (<https://haveibeenpwned.com/API/Key>).
+  Antes de arrancar: `export HIBP_API_KEY=tu_clave`. La clave solo se lee en el
+  servidor y nunca se devuelve, guarda ni registra.
+- El resultado es una lista de brechas (fecha, número de registros, categorías
+  de datos) y, por cada una, enlaces a su ficha y a búsquedas de Google y Bing
+  sobre la brecha. No busca ni muestra datos filtrados.
+- Si se supera un límite, la app muestra el aviso y puedes reintentar después.
+
+## Estructura
+
+| Archivo | Función |
+| --- | --- |
+| [osint_agent.py](osint_agent.py) | Validación de entrada y generación de dorks (sin red). |
+| [hibp.py](hibp.py) | Validación y consulta de filtraciones; HIBP y resultado común. |
+| [xon.py](xon.py) | Consulta gratuita de correo en XposedOrNot. |
+| [server.py](server.py) | Servidor HTTP con cabeceras de seguridad y rutas `/api/investigate` y `/api/breaches`. |
+| [static/](static) | Interfaz web (HTML, CSS y JS sin dependencias). |
+| [tests/](tests) | Pruebas con red simulada. |
+| [.github/skills/osint-self-audit/SKILL.md](.github/skills/osint-self-audit/SKILL.md) | Skill de Copilot con las guidelines del proyecto. |
+
+## Skill de Copilot
+
+[SKILL.md](.github/skills/osint-self-audit/SKILL.md) recoge las guidelines
+generales (sin código) para que Copilot replique o amplíe esta demo: objetivo,
+entorno solo Codespaces, stack, fuentes y costes, reglas de privacidad y
+seguridad, calidad y cómo añadir un proveedor nuevo. Para reutilizarla, copia
+esa carpeta a `.github/skills/osint-self-audit/` de otro repositorio. Si cambian
+las fuentes, límites o convenciones, actualiza ese archivo junto con este README.
 
 ## Privacidad y límites
 
-- El servidor genera enlaces sin hacer peticiones externas. El nombre/contexto
-  se envían a Google o Bing únicamente cuando abres sus enlaces.
-- No se guardan nombres, consultas ni planes en disco o almacenamiento del
-  navegador. El plan permanece en memoria mientras la página está abierta.
-  Una exportación manual y el historial del buscador pueden conservarlo.
+- Los dorks se generan sin peticiones externas. El nombre y contexto se envían a
+  Google o Bing solo cuando abres sus enlaces.
+- En el panel de filtraciones, el correo, dominio o nombre de brecha se envían a
+  HIBP o XposedOrNot (según el tipo) y se rigen por sus políticas. No se
+  registran en logs del servidor.
+- No se guardan nombres, correos, consultas ni resultados en disco ni en el
+  almacenamiento del navegador; permanecen en memoria mientras la página está
+  abierta. Una exportación manual y el historial del buscador pueden conservarlos.
 - No hay scraping, acceso autenticado a LinkedIn ni elusión de CAPTCHA.
-- No se descargan ni analizan documentos. No se buscan registros de leaks.
+- No se descargan ni analizan documentos ni se buscan registros filtrados.
 - Los buscadores pueden interpretar operadores de manera diferente o pedir
-  CAPTCHA. Usa su interfaz normal; la cobertura nunca es exhaustiva.
+  CAPTCHA; la cobertura nunca es exhaustiva.
 - Coincidir por nombre no prueba identidad.
-- Los dorks no confirman si tus datos se filtraron. HIBP muestra incidentes
-  conocidos y categorías: no prueba que todos esos campos de tu registro se
-  expusieran. Un resultado negativo no descarta filtraciones.
-- Los enlaces de HIBP no incluyen el correo en la URL. El tratamiento de datos
-  de Google, Bing y HIBP se rige por sus políticas.
+- Las fuentes de filtraciones listan incidentes conocidos y categorías de datos,
+  no prueban que todos esos campos de tu registro se expusieran. Un resultado
+  vacío no descarta filtraciones.
 
 ## Validación
 
@@ -110,6 +124,7 @@ python3 -m unittest discover -s tests -v
 node --check static/app.js
 ```
 
-Las pruebas validan dorks, codificación de enlaces, ausencia de consultas
-externas y rutas HTTP con un servidor local efímero. No buscan personas reales.
-La comprobación JavaScript requiere Node.js; el servidor no lo necesita.
+Las pruebas cubren dorks, codificación de enlaces, validación, errores HTTP de
+HIBP y XposedOrNot, ausencia de clave, hosts permitidos y rutas del servidor,
+siempre con red simulada y sin buscar personas reales. `node --check` requiere
+Node.js (incluido en Codespaces); el servidor no lo necesita.
