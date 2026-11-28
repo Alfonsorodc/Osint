@@ -7,10 +7,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import BoundedSemaphore
 
+from hibp import HibpError, lookup
 from osint_agent import investigate
 
 STATIC = Path(__file__).parent / "static"
 SCAN_SLOT = BoundedSemaphore(1)
+ROUTES = {"/api/investigate": investigate, "/api/breaches": lookup}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -61,7 +63,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.valid_host():
             return
-        if self.path != "/api/investigate":
+        if self.path not in ROUTES:
             self.send_json(404, {"error": "Ruta no encontrada."})
             return
         if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
@@ -89,9 +91,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(408, {"error": "Tiempo de recepción agotado."})
                 return
             try:
-                result = investigate(payload)
+                result = ROUTES[self.path](payload)
             except ValueError as exc:
                 self.send_json(400, {"error": str(exc)})
+                return
+            except HibpError as exc:
+                self.send_json(exc.status, {"error": str(exc)})
                 return
             except Exception:
                 logging.exception("Fallo interno durante la auditoría")

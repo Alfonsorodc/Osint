@@ -79,3 +79,48 @@ document.querySelector("#download").addEventListener("click", () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
+
+const hibpForm = document.querySelector("#hibp-form");
+const hibpStatus = document.querySelector("#hibp-status");
+const hibpResults = document.querySelector("#hibp-results");
+
+function renderBreaches(result) {
+  const items = result.breaches.map(breach => {
+    const card = element("article", undefined, "card");
+    const meta = [breach.breach_date, breach.domain,
+      breach.pwn_count ? `${breach.pwn_count.toLocaleString("es")} cuentas` : ""].filter(Boolean).join(" · ");
+    card.append(element("strong", breach.title), element("p", meta, "muted"),
+      element("p", `Datos afectados: ${breach.data_classes.join(", ") || "no indicado"}`),
+      sourceLink("Ficha en HIBP", breach.hibp_url), element("span", " · "),
+      sourceLink("Buscar en Google", breach.links.google), element("span", " · "),
+      sourceLink("Buscar en Bing", breach.links.bing));
+    return card;
+  });
+  const summary = element("p", `${result.total} brecha(s) encontradas${result.truncated ? " (se muestran las 50 más recientes)" : ""}.`);
+  hibpResults.replaceChildren(summary, ...items,
+    ...result.limitations.map(text => element("p", text, "muted")));
+}
+
+hibpForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const data = new FormData(hibpForm);
+  const button = document.querySelector("#hibp-submit");
+  button.disabled = true;
+  hibpResults.replaceChildren();
+  hibpStatus.textContent = "Consultando HIBP…";
+  try {
+    const response = await fetch("/api/breaches", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: data.get("type"), value: data.get("value"), consent: data.has("consent") }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || `Error HTTP ${response.status}`);
+    renderBreaches(result);
+    hibpStatus.textContent = "Consulta completada.";
+  } catch (error) {
+    hibpStatus.textContent = `No se pudo consultar HIBP: ${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
+});

@@ -1,4 +1,4 @@
-# OSINT · Dorks sin API
+# OSINT · Dorks sin API + HIBP opcional
 
 Demo local en Python con interfaz web en español, sin claves, suscripciones
 ni dependencias externas. Genera un **plan de búsqueda manual**, no un informe
@@ -26,6 +26,24 @@ Estructura:
 | [server.py](server.py) | Servidor HTTP local (solo loopback) con cabeceras de seguridad y API `POST /api/investigate`. |
 | [static/](static) | Interfaz web (HTML, CSS y JS sin dependencias). |
 | [tests/](tests) | Pruebas de dorks, codificación de enlaces y rutas HTTP. |
+
+## Opción 2: filtraciones con la API de HIBP
+
+Segundo panel de la interfaz (`POST /api/breaches`, módulo [hibp.py](hibp.py)).
+**Este panel sí hace peticiones a HIBP**; el de dorks no.
+
+| Tipo | Coste | Clave |
+| --- | --- | --- |
+| Correo | De pago (API de HIBP) | `HIBP_API_KEY` |
+| Dominio | Gratis (catálogo público) | No |
+| Nombre de brecha | Gratis (catálogo público) | No |
+
+- Teléfono y nombre de persona **no existen en HIBP**; la API los rechaza.
+- Para correos: `export HIBP_API_KEY=...` y reinicia. La clave solo se lee en el
+  servidor, nunca se devuelve ni se guarda; el correo no se registra en logs.
+- Devuelve la lista de brechas (fecha, cuentas, categorías de datos) y, para
+  cada una, enlaces a su ficha en HIBP y a búsquedas de Google/Bing sobre esa
+  brecha. No busca ni muestra datos filtrados.
 
 ## Ejecutar
 

@@ -22,6 +22,24 @@
         <button id="submit" type="submit">Generar dorks sin API</button>
       </form>
     </section>
+    <section class="panel">
+      <h2>Filtraciones con la API de HIBP</h2>
+      <form id="hibp-form">
+        <label>Tipo de búsqueda
+          <select name="type">
+            <option value="email">Correo (requiere HIBP_API_KEY de pago)</option>
+            <option value="domain">Dominio (gratis, catálogo público)</option>
+            <option value="breach">Nombre de brecha (gratis, catálogo público)</option>
+          </select>
+        </label>
+        <label>Valor<input name="value" required maxlength="254" placeholder="tu@correo.com, empresa.com o Adobe" autocomplete="off"></label>
+        <label class="check"><input name="consent" type="checkbox" required> Es mi dato o tengo consentimiento.</label>
+        <p class="muted">HIBP no permite buscar por teléfono ni por nombre de persona. La clave se lee solo del servidor (variable HIBP_API_KEY) y nunca llega al navegador. Este panel sí hace peticiones a HIBP; el panel de dorks no.</p>
+        <button id="hibp-submit" type="submit">Buscar en HIBP</button>
+      </form>
+      <p id="hibp-status" role="status" aria-live="polite"></p>
+      <div id="hibp-results"></div>
+    </section>
     <p id="status" role="status" aria-live="polite"></p>
     <section id="report" hidden>
       <div class="report-heading"><h2>Plan de búsqueda manual</h2><button id="download" type="button">Exportar plan JSON</button></div>
