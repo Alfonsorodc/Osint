@@ -43,6 +43,21 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.request("GET", "/", headers={"Origin": "https://evil.example"})[0], 403)
         self.assertEqual(self.request("GET", "/../.env")[0], 404)
 
+    @patch.dict("os.environ", {"CODESPACES": "true", "CODESPACE_NAME": "my-cs",
+                               "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN": "app.github.dev"})
+    def test_codespaces_forwarded_host_allowed_only_for_own_codespace(self):
+        port = self.server.server_address[1]
+        own = f"my-cs-{port}.app.github.dev"
+        self.assertEqual(self.request("GET", "/", headers={"Host": own})[0], 200)
+        self.assertEqual(self.request("GET", "/", headers={"Host": own, "Origin": f"https://{own}"})[0], 200)
+        self.assertEqual(self.request("GET", "/", headers={"Host": own, "Origin": "https://evil.example"})[0], 403)
+        self.assertEqual(self.request("GET", "/", headers={"Host": f"other-cs-{port}.app.github.dev"})[0], 403)
+
+    @patch.dict("os.environ", {}, clear=True)
+    def test_forwarded_host_rejected_outside_codespaces(self):
+        port = self.server.server_address[1]
+        self.assertEqual(self.request("GET", "/", headers={"Host": f"my-cs-{port}.app.github.dev"})[0], 403)
+
     @patch.dict("os.environ", {}, clear=True)
     def test_real_route_returns_manual_plan_without_keys(self):
         status, _, body = self.request("POST", "/api/investigate",

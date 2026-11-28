@@ -57,10 +57,12 @@ python3 server.py
 ```
 
 Abre <http://127.0.0.1:8000>. Para otro puerto: `python3 server.py --port 8001`.
-La aplicación escucha únicamente en loopback y acepta hosts/orígenes locales.
-En Codespaces, úsala desde un navegador dentro del entorno o mediante un túnel
-SSH local; las URLs de port forwarding no se admiten. No la publiques ni abras
-el puerto a terceros: no incorpora autenticación multiusuario.
+La aplicación escucha solo en loopback y acepta `localhost`, `127.0.0.1` y,
+dentro de Codespaces, la URL reenviada de **tu propio** Codespace
+(`https://<codespace>-<puerto>.app.github.dev`). Abre el puerto desde la
+pestaña **Puertos** (clic derecho en el puerto > *Abrir en el navegador*) y
+déjalo en visibilidad **Privada**: no lo hagas público, la app no incorpora
+autenticación propia y usa el acceso de GitHub del puerto privado.
 
 No configures claves: las antiguas variables de Brave/HIBP ya no se utilizan.
 Si el servidor anterior sigue abierto, detenlo con Ctrl+C y arráncalo de nuevo.

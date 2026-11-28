@@ -3,6 +3,7 @@
 import argparse
 import json
 import logging
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import BoundedSemaphore
@@ -34,14 +35,22 @@ class Handler(BaseHTTPRequestHandler):
     def send_json(self, status, data):
         self.send_bytes(status, json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
-    def valid_host(self):
+    def allowed_hosts(self):
         port = self.server.server_address[1]
-        allowed = (f"127.0.0.1:{port}", f"localhost:{port}")
-        if self.headers.get("Host") not in allowed:
-            self.send_json(403, {"error": "Esta demo solo admite acceso local."})
+        hosts = {f"127.0.0.1:{port}": "http", f"localhost:{port}": "http"}
+        codespace = os.environ.get("CODESPACE_NAME")
+        domain = os.environ.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN")
+        if os.environ.get("CODESPACES") == "true" and codespace and domain:
+            hosts[f"{codespace}-{port}.{domain}"] = "https"
+        return hosts
+
+    def valid_host(self):
+        hosts = self.allowed_hosts()
+        if self.headers.get("Host") not in hosts:
+            self.send_json(403, {"error": "Host no permitido: usa localhost o la URL reenviada de tu propio Codespace."})
             return False
         origin = self.headers.get("Origin")
-        if origin and origin not in tuple(f"http://{host}" for host in allowed):
+        if origin and origin not in {f"{scheme}://{host}" for host, scheme in hosts.items()}:
             self.send_json(403, {"error": "Origen no permitido."})
             return False
         return True
