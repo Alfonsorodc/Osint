@@ -7,6 +7,8 @@ import urllib.error
 import urllib.request
 from urllib.parse import quote, urlencode
 
+import xon
+
 API = "https://haveibeenpwned.com/api/v3"
 USER_AGENT = "osint-self-audit-demo"
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$")
@@ -14,6 +16,7 @@ DOMAIN_RE = re.compile(r"^(?=.{4,253}$)([A-Za-z0-9-]{1,63}\.)+[A-Za-z]{2,}$")
 MAX_RESULTS = 50
 
 SEARCH_TYPES = {
+    "email_free": "Correo (gratis, XposedOrNot)",
     "email": "Correo (requiere HIBP_API_KEY de pago)",
     "domain": "Dominio (catálogo público, gratis)",
     "breach": "Nombre de brecha (catálogo público, gratis)",
@@ -40,7 +43,7 @@ def validate_request(payload):
     value = value.strip()
     if payload.get("consent") is not True:
         raise HibpError(400, "Debes confirmar que es tu dato o que tienes consentimiento.")
-    if kind == "email" and not (len(value) <= 254 and EMAIL_RE.match(value)):
+    if kind in ("email", "email_free") and not (len(value) <= 254 and EMAIL_RE.match(value)):
         raise HibpError(400, "Correo no válido.")
     if kind == "domain" and not DOMAIN_RE.match(value):
         raise HibpError(400, "Dominio no válido.")
@@ -91,13 +94,20 @@ def summarize(breach):
         "data_classes": breach.get("DataClasses", []),
         "verified": bool(breach.get("IsVerified")),
         "sensitive": bool(breach.get("IsSensitive")),
-        "hibp_url": "https://haveibeenpwned.com/PwnedWebsites#" + quote(name, safe=""),
+        "info_url": "https://haveibeenpwned.com/PwnedWebsites#" + quote(name, safe=""),
+        "info_label": "Ficha en HIBP",
         "links": web_links(title),
     }
 
 
 def lookup(payload):
     kind, value = validate_request(payload)
+    if kind == "email_free":
+        try:
+            results = xon.lookup_email(value, web_links)
+        except xon.XonError as exc:
+            raise HibpError(exc.status, str(exc))
+        return build_result(kind, results, "XposedOrNot")
     if kind == "email":
         api_key = os.environ.get("HIBP_API_KEY", "").strip()
         if not api_key:
@@ -110,16 +120,20 @@ def lookup(payload):
         needle = value.lower()
         found = [item for item in fetch("/breaches") if needle in
                  f"{item.get('Name', '')} {item.get('Title', '')} {item.get('Domain', '')}".lower()]
-    results = [summarize(item) for item in found if isinstance(item, dict)]
+    return build_result(kind, [summarize(item) for item in found if isinstance(item, dict)], "HIBP")
+
+
+def build_result(kind, results, source):
     results.sort(key=lambda item: item["breach_date"], reverse=True)
     return {
         "mode": "hibp_lookup",
+        "source": source,
         "type": kind,
         "total": len(results),
         "truncated": len(results) > MAX_RESULTS,
         "breaches": results[:MAX_RESULTS],
         "limitations": [
-            "HIBP lista incidentes conocidos y categorías de datos, no el contenido filtrado.",
+            "La fuente lista incidentes conocidos y categorías de datos, no el contenido filtrado.",
             "Un resultado vacío no descarta filtraciones no indexadas por HIBP.",
             "Los enlaces de Google/Bing buscan información pública sobre cada brecha, no datos filtrados.",
             "HIBP no admite búsqueda por teléfono ni por nombre de persona.",

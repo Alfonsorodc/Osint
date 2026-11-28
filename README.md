@@ -30,14 +30,17 @@ Estructura:
 ## Opción 2: filtraciones con la API de HIBP
 
 Segundo panel de la interfaz (`POST /api/breaches`, módulo [hibp.py](hibp.py)).
-**Este panel sí hace peticiones a HIBP**; el de dorks no.
+**Este panel sí hace peticiones a HIBP o a XposedOrNot ([xon.py](xon.py))**; el de dorks no.
 
 | Tipo | Coste | Clave |
 | --- | --- | --- |
-| Correo | De pago (API de HIBP) | `HIBP_API_KEY` |
+| Correo (XposedOrNot) | **Gratis** | No |
+| Correo (HIBP) | De pago | `HIBP_API_KEY` |
 | Dominio | Gratis (catálogo público) | No |
 | Nombre de brecha | Gratis (catálogo público) | No |
 
+- XposedOrNot es gratis y sin clave, con límites por IP (25 consultas/hora,
+  100/día). Incluye enlace a la noticia de cada brecha cuando existe.
 - Teléfono y nombre de persona **no existen en HIBP**; la API los rechaza.
 - Para correos: `export HIBP_API_KEY=...` y reinicia. La clave solo se lee en el
   servidor, nunca se devuelve ni se guarda; el correo no se registra en logs.

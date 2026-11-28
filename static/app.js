@@ -91,12 +91,12 @@ function renderBreaches(result) {
       breach.pwn_count ? `${breach.pwn_count.toLocaleString("es")} cuentas` : ""].filter(Boolean).join(" · ");
     card.append(element("strong", breach.title), element("p", meta, "muted"),
       element("p", `Datos afectados: ${breach.data_classes.join(", ") || "no indicado"}`),
-      sourceLink("Ficha en HIBP", breach.hibp_url), element("span", " · "),
+      ...(breach.info_url ? [sourceLink(breach.info_label, breach.info_url), element("span", " · ")] : []),
       sourceLink("Buscar en Google", breach.links.google), element("span", " · "),
       sourceLink("Buscar en Bing", breach.links.bing));
     return card;
   });
-  const summary = element("p", `${result.total} brecha(s) encontradas${result.truncated ? " (se muestran las 50 más recientes)" : ""}.`);
+  const summary = element("p", `${result.total} brecha(s) encontradas en ${result.source}${result.truncated ? " (se muestran las 50 más recientes)" : ""}.`);
   hibpResults.replaceChildren(summary, ...items,
     ...result.limitations.map(text => element("p", text, "muted")));
 }
@@ -107,7 +107,7 @@ hibpForm.addEventListener("submit", async event => {
   const button = document.querySelector("#hibp-submit");
   button.disabled = true;
   hibpResults.replaceChildren();
-  hibpStatus.textContent = "Consultando HIBP…";
+  hibpStatus.textContent = "Consultando…";
   try {
     const response = await fetch("/api/breaches", {
       method: "POST",
@@ -119,7 +119,7 @@ hibpForm.addEventListener("submit", async event => {
     renderBreaches(result);
     hibpStatus.textContent = "Consulta completada.";
   } catch (error) {
-    hibpStatus.textContent = `No se pudo consultar HIBP: ${error.message}`;
+    hibpStatus.textContent = `No se pudo consultar: ${error.message}`;
   } finally {
     button.disabled = false;
   }

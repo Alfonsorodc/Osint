@@ -65,6 +65,32 @@ class HibpTests(unittest.TestCase):
                 lookup(self.payload())
             self.assertEqual(ctx.exception.status, expected)
 
+    @patch.dict("os.environ", {}, clear=True)
+    def test_free_email_lookup_uses_xposedornot_without_key(self):
+        data = {"ExposedBreaches": {"breaches_details": [
+            {"breach": "Neogen", "domain": "neogen.com", "xposed_date": "2026", "xposed_records": 5,
+             "xposed_data": "Email addresses;Names", "references": "javascript:alert(1)", "verified": "Yes"},
+            {"breach": "Old", "xposed_date": "2015", "references": "https://example.org/news"}]}}
+        with patch("urllib.request.urlopen", return_value=fake_response(data)) as opened:
+            result = lookup(self.payload(type="email_free"))
+        request = opened.call_args[0][0]
+        self.assertIn("api.xposedornot.com/v1/breach-analytics?email=me%40example.org", request.full_url)
+        self.assertIsNone(request.get_header("Hibp-api-key"))
+        self.assertEqual([b["name"] for b in result["breaches"]], ["Neogen", "Old"])
+        self.assertEqual(result["source"], "XposedOrNot")
+        self.assertIsNone(result["breaches"][0]["info_url"])
+        self.assertEqual(result["breaches"][1]["info_url"], "https://example.org/news")
+        self.assertEqual(result["breaches"][0]["data_classes"], ["Email addresses", "Names"])
+
+    def test_free_email_errors_and_not_found(self):
+        def error(code):
+            return urllib.error.HTTPError("u", code, "m", {}, None)
+        with patch("urllib.request.urlopen", side_effect=error(404)):
+            self.assertEqual(lookup(self.payload(type="email_free"))["total"], 0)
+        with patch("urllib.request.urlopen", side_effect=error(429)), self.assertRaises(HibpError) as ctx:
+            lookup(self.payload(type="email_free"))
+        self.assertEqual(ctx.exception.status, 429)
+
 
 if __name__ == "__main__":
     unittest.main()
