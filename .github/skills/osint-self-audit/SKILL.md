@@ -29,8 +29,22 @@ Una web local mínima para que una persona revise **su propia** huella pública:
   Codespace: `https://$CODESPACE_NAME-<puerto>.$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN`,
   solo si `CODESPACES=true`. Valida también la cabecera `Origin`. Cualquier otro host → 403.
 - El puerto debe quedar en visibilidad **Privada**; nunca públicas (no hay login propio).
-- Al terminar, arranca el servidor y entrega al usuario la URL reenviada
-  (`gh codespace ports` la muestra) para que la abra en el navegador.
+
+### Obligatorio al terminar de crear la demo
+
+Cuando acabes de generar el código, **ejecútalo tú en la terminal del Codespace** y
+entrega la URL al usuario. No des el trabajo por terminado sin hacerlo:
+
+1. Ejecuta las pruebas y `node --check static/app.js`; corrige lo que falle.
+2. Arranca el servidor en segundo plano: `python3 server.py > /tmp/server.log 2>&1 &`
+3. Verifica que responde con el host reenviado (debe dar 200 y un host ajeno 403):
+   `curl -s -o /dev/null -w "%{http_code}\n" -H "Host: ${CODESPACE_NAME}-8000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}" localhost:8000/`
+4. Comprueba que el puerto está en **Privada** con `gh codespace ports`.
+5. Entrega al usuario la URL
+   `https://${CODESPACE_NAME}-8000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}`
+   y explícale cómo probar cada panel.
+6. Incluye estos mismos comandos, tal cual, en el README del proyecto (sección
+   «Ejecutar en Codespaces (terminal)»).
 
 ## Stack y estructura
 
@@ -75,7 +89,7 @@ Una web local mínima para que una persona revise **su propia** huella pública:
 - Pruebas con `unittest` y `urlopen` simulado: nunca red real ni claves reales en tests.
   Cubre validación, errores HTTP, ausencia de clave, hosts permitidos/denegados.
 - Validación antes de dar por terminado: `python3 -m unittest discover -s tests -v`
-  y `node --check static/app.js`; después, comprobar el servidor en vivo.
+  y `node --check static/app.js`; después, ejecutar el servidor como se indica arriba.
 - README en español: qué hace, cómo ejecutar **en Codespaces**, costes/límites de cada
   fuente, privacidad. Commits pequeños y push a `main`.
 

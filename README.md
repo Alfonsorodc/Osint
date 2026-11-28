@@ -12,20 +12,32 @@ Tiene dos paneles independientes:
 2. **Filtraciones con API:** consulta HIBP o XposedOrNot y lista las brechas
    conocidas, con enlaces de búsqueda sobre cada una.
 
-## Ejecutar en Codespaces
+## Ejecutar en Codespaces (terminal)
 
-Requiere Python 3.10 o superior (ya incluido en el Codespace):
+Requiere Python 3.10 o superior (ya incluido en el Codespace). Todo se hace en
+la terminal del propio Codespace, desde la raíz del repositorio:
 
 ```bash
-python3 server.py
+# 1. (Opcional) clave de pago de HIBP para buscar correos con HIBP
+export HIBP_API_KEY=tu_clave
+
+# 2. Arrancar el servidor en segundo plano (puerto 8000)
+python3 server.py > /tmp/server.log 2>&1 &
+
+# 3. Comprobar que responde (debe imprimir 200)
+curl -s -o /dev/null -w "%{http_code}\n" -H "Host: ${CODESPACE_NAME}-8000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}" localhost:8000/
+
+# 4. Mostrar la URL para abrirla en el navegador
+echo "https://${CODESPACE_NAME}-8000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
 ```
 
-Para otro puerto: `python3 server.py --port 8001`.
-
-Abre la app desde la pestaña **Puertos** de VS Code (clic derecho en el
-puerto 8000 > *Abrir en el navegador*), o con la URL
-`https://<nombre-del-codespace>-8000.app.github.dev` (`gh codespace ports` la
-muestra). Inicia sesión en GitHub si te lo pide.
+- Para verlo en primer plano (y parar con Ctrl+C): `python3 server.py`.
+- Para otro puerto: `python3 server.py --port 8001` y usa ese puerto en la URL.
+- Si el puerto 8000 ya está en uso, detén el servidor anterior antes de arrancar.
+- Abre la URL en el navegador e inicia sesión en GitHub si te lo pide. También
+  puedes usar la pestaña **Puertos** de VS Code (clic derecho en el puerto >
+  *Abrir en el navegador*) o ver la URL con `gh codespace ports`.
+- Los errores del servidor se ven con `cat /tmp/server.log`.
 
 - El servidor escucha solo en `127.0.0.1` y acepta únicamente `localhost`,
   `127.0.0.1` y la URL reenviada de **tu propio** Codespace. Cualquier otro
